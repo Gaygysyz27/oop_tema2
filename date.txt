@@ -1,0 +1,3 @@
+Ion auto 40000 12
+Ana ipotecar 80000 24
+Dan nevoi 30000 6
