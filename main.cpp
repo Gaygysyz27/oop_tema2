@@ -1,6 +1,8 @@
 #include <iostream>
 #include <fstream>
+#include <sstream>
 #include <memory>
+#include <limits>
 #include "Banca.h"
 #include "CreditAuto.h"
 #include "CreditIpotecar.h"
@@ -9,57 +11,125 @@
 
 using namespace std;
 
-int main() {
-    Banca banca;
+shared_ptr<Credit> creeazaCredit(const string& tip, double suma, int perioada) {
+    if(tip == "auto")
+        return make_shared<CreditAuto>(suma, perioada);
 
-    ifstream fin("date.txt");
+    if(tip == "ipotecar")
+        return make_shared<CreditIpotecar>(suma, perioada);
+
+    if(tip == "nevoi")
+        return make_shared<CreditNevoiPersonale>(suma, perioada);
+
+    throw ExceptieTip();
+}
+
+string tipDinOptiune(int opt) {
+    if(opt == 1) return "auto";
+    if(opt == 2) return "ipotecar";
+    if(opt == 3) return "nevoi";
+    throw ExceptieTip();
+}
+
+void citesteDinFisier(Banca& banca) {
+    ifstream fin("../date.txt");
 
     if(!fin) {
-        ofstream creare("date.txt");
+        ofstream creare("date.txt", ios::app);
         creare.close();
-        cout << "Fisier date.txt creat automat.\n";
+        cout << "Fisierul date.txt a fost creat automat.\n";
+        return;
     }
-    else {
-        string nume, tip;
-        double suma;
-        int perioada;
 
-        while(fin >> nume >> tip >> suma >> perioada) {
-            Client c(nume);
-            shared_ptr<Credit> credit;
+    string linie;
 
-            if(tip == "auto")
-                credit = make_shared<CreditAuto>(suma, perioada);
-            else if(tip == "ipotecar")
-                credit = make_shared<CreditIpotecar>(suma, perioada);
-            else if(tip == "nevoi")
-                credit = make_shared<CreditNevoiPersonale>(suma, perioada);
-            else
-                continue;
+    while(getline(fin, linie)) {
+        if(linie.empty())
+            continue;
 
-            c.adaugaCredit(credit);
-            banca.adaugaClient(c);
+        stringstream ss(linie);
+        string nume, tip, sumaText, perioadaText;
+
+        getline(ss, nume, ';');
+        getline(ss, tip, ';');
+        getline(ss, sumaText, ';');
+        getline(ss, perioadaText, ';');
+
+        try {
+            double suma = stod(sumaText);
+            int perioada = stoi(perioadaText);
+
+            Client client(nume);
+            client.adaugaCredit(creeazaCredit(tip, suma, perioada));
+            banca.adaugaClient(client);
+        }
+        catch(exception&) {
+            cout << "Linie invalida ignorata: " << linie << "\n";
         }
     }
+}
 
-    string nume, tip;
+void salveazaClientInFisier(const string& nume, const string& tip, double suma, int perioada) {
+    ofstream fout("date.txt", ios::app);
+    fout << nume << ";" << tip << ";" << suma << ";" << perioada << "\n";
+}
+
+void adaugaClientManual(Banca& banca) {
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    string nume;
+    cout << "Nume client: ";
+    getline(cin, nume);
+
+    int optTip;
+    cout << "1-auto 2-ipotecar 3-nevoi: ";
+    cin >> optTip;
+
     double suma;
+    cout << "Suma: ";
+    cin >> suma;
+
     int perioada;
+    cout << "Perioada (6/12/24/36): ";
+    cin >> perioada;
 
-    while(fin >> nume >> tip >> suma >> perioada) {
-        Client c(nume);
-        shared_ptr<Credit> credit;
+    try {
+        string tip = tipDinOptiune(optTip);
 
-        if(tip == "auto")
-            credit = make_shared<CreditAuto>(suma, perioada);
-        else if(tip == "ipotecar")
-            credit = make_shared<CreditIpotecar>(suma, perioada);
-        else if(tip == "nevoi")
-            credit = make_shared<CreditNevoiPersonale>(suma, perioada);
+        Client client(nume);
+        client.adaugaCredit(creeazaCredit(tip, suma, perioada));
 
-        c.adaugaCredit(credit);
-        banca.adaugaClient(c);
+        banca.adaugaClient(client);
+        salveazaClientInFisier(nume, tip, suma, perioada);
+
+        cout << "Client adaugat si salvat in date.txt.\n";
     }
+    catch(exception& e) {
+        cout << "Eroare: " << e.what() << "\n";
+    }
+}
+
+void calculeazaPentruClient(Banca& banca) {
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    string nume;
+    cout << "Nume client: ";
+    getline(cin, nume);
+
+    Client* client = banca.gasesteClient(nume);
+
+    if(client) {
+        cout << "Rata lunara totala: " << client->calculeazaTotalRata() << "\n";
+        cout << "Total de rambursat: " << client->calculeazaTotalRambursat() << "\n";
+    }
+    else {
+        cout << "Client inexistent.\n";
+    }
+}
+
+int main() {
+    Banca banca;
+    citesteDinFisier(banca);
 
     int opt;
 
@@ -71,66 +141,21 @@ int main() {
         cout << "Alege: ";
         cin >> opt;
 
-        if(opt == 1) {
+        if(cin.fail()) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Optiune invalida.\n";
+            continue;
+        }
+
+        if(opt == 1)
             banca.afisare();
-        }
-
-        else if(opt == 2) {
-            string nume;
-            cout << "Nume: ";
-            cin >> nume;
-
-            Client c(nume);
-
-            int tipC;
-            cout << "1-auto 2-ipotecar 3-nevoi: ";
-            cin >> tipC;
-
-            double suma;
-            int perioada;
-
-            cout << "Suma: ";
-            cin >> suma;
-
-            cout << "Perioada (6/12/24/36): ";
-            cin >> perioada;
-
-            shared_ptr<Credit> credit;
-
-            try {
-                if(tipC == 1)
-                    credit = make_shared<CreditAuto>(suma, perioada);
-                else if(tipC == 2)
-                    credit = make_shared<CreditIpotecar>(suma, perioada);
-                else if(tipC == 3)
-                    credit = make_shared<CreditNevoiPersonale>(suma, perioada);
-                else
-                    throw ExceptieTip();
-
-                c.adaugaCredit(credit);
-                banca.adaugaClient(c);
-
-                cout << "Client adaugat\n";
-
-            } catch(exception &e) {
-                cout << "Eroare: " << e.what() << "\n";
-            }
-        }
-
-        else if(opt == 3) {
-            string nume;
-            cout << "Nume client: ";
-            cin >> nume;
-
-            Client* c = banca.gasesteClient(nume);
-
-            if(c) {
-                cout << "Rata lunara totala: " << c->calculeazaTotalRata() << "\n";
-                cout << "Total de rambursat: " << c->calculeazaTotalRambursat() << "\n";
-            }
-            else
-                cout << "Client inexistent\n";
-        }
+        else if(opt == 2)
+            adaugaClientManual(banca);
+        else if(opt == 3)
+            calculeazaPentruClient(banca);
+        else if(opt != 0)
+            cout << "Optiune invalida.\n";
 
     } while(opt != 0);
 

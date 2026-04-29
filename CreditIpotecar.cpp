@@ -2,7 +2,8 @@
 #include "Exceptii.h"
 
 CreditIpotecar::CreditIpotecar(double suma, int perioada) : Credit(suma, perioada) {
-    if(suma < 65000 || suma > 100000) throw ExceptieSuma();
+    if(suma < 65000 || suma > 100000)
+        throw ExceptieSuma();
 
     if(perioada == 6) dobanda = 10;
     else if(perioada == 12) dobanda = 8;
@@ -12,5 +13,10 @@ CreditIpotecar::CreditIpotecar(double suma, int perioada) : Credit(suma, perioad
 }
 
 double CreditIpotecar::calculeazaRata() const {
-    return suma * (1 + dobanda/100) / perioada;
+    return suma * (1 + dobanda / 100) / perioada;
+}
+
+void CreditIpotecar::afisare(ostream& out) const {
+    out << "Credit ipotecar | ";
+    Credit::afisare(out);
 }

@@ -1,9 +1,7 @@
 #include "CreditAuto.h"
 #include "Exceptii.h"
 
-CreditAuto::CreditAuto(double suma, int perioada)
-    : Credit(suma, perioada) {
-
+CreditAuto::CreditAuto(double suma, int perioada) : Credit(suma, perioada) {
     if(suma < 30000 || suma > 75000)
         throw ExceptieSuma();
 
@@ -15,5 +13,10 @@ CreditAuto::CreditAuto(double suma, int perioada)
 }
 
 double CreditAuto::calculeazaRata() const {
-    return suma * (1 + dobanda/100) / perioada;
+    return suma * (1 + dobanda / 100) / perioada;
+}
+
+void CreditAuto::afisare(ostream& out) const {
+    out << "Credit auto | ";
+    Credit::afisare(out);
 }
